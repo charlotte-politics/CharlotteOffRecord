@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charlotte Grant Funding Dashboard</title>
+<style>
+  :root{
+    --bg:#0f1417; --panel:#161d21; --panel2:#1d262b; --line:#2a363c;
+    --text:#e8eef1; --muted:#93a4ad; --accent:#4fd1a5; --accent2:#7aa2f7;
+    --warn:#f0b429; --bad:#ef6f6c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header{padding:22px 24px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+  h1{margin:0 0 4px;font-size:21px;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:13px}
+  main{max-width:1180px;margin:0 auto;padding:20px 24px 60px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .card .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .card .v{font-size:22px;font-weight:650;margin-top:6px}
+  .card .n{font-size:12px;color:var(--muted);margin-top:2px}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+    margin:26px 0 10px;font-weight:600}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .bars{display:grid;gap:10px}
+  .bar-row{display:grid;grid-template-columns:190px 1fr 110px;gap:10px;align-items:center;font-size:13px}
+  .bar-track{background:var(--panel2);border-radius:5px;height:20px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:5px}
+  .bar-val{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+  select,input[type=search]{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:7px;padding:7px 10px;font-size:13px;min-width:150px}
+  input[type=search]{min-width:230px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em;
+    cursor:pointer;user-select:none;white-space:nowrap}
+  th:hover{color:var(--text)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tbody tr:hover{background:var(--panel2)}
+  .tag{display:inline-block;padding:1px 7px;border-radius:20px;font-size:11px;
+    border:1px solid var(--line);color:var(--muted)}
+  .flag-high{color:var(--warn);font-weight:700}
+  .flag-low{color:var(--accent2);font-weight:700}
+  .gap-list{display:grid;gap:8px}
+  .gap{display:grid;grid-template-columns:1fr auto;gap:10px;padding:10px 12px;
+    background:var(--panel2);border-radius:8px;border-left:3px solid var(--warn)}
+  .gap .p{font-weight:600}
+  .gap .m{font-size:12px;color:var(--muted)}
+  a{color:var(--accent2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .empty{color:var(--muted);padding:18px;text-align:center;font-size:13px}
+  footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:12px}
+  @media(max-width:720px){
+    .bar-row{grid-template-columns:120px 1fr 90px}
+    .cards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Charlotte Grant Funding Dashboard</h1>
+  <div class="sub" id="subline"></div>
+</header>
+<main>
+  <div class="cards" id="cards"></div>
+
+  <h2>Dollars by category</h2>
+  <div class="panel"><div class="bars" id="catbars"></div></div>
+
+  <h2>Dollars by fiscal year</h2>
+  <div class="panel"><div class="bars" id="yearbars"></div></div>
+
+  <h2>Awards by program</h2>
+  <div class="panel"><div class="bars" id="progbars"></div></div>
+
+  <h2>Recipients</h2>
+  <div class="controls">
+    <input type="search" id="q" placeholder="Search recipient or program…">
+    <select id="fCat"><option value="">All categories</option></select>
+    <select id="fYear"><option value="">All years</option></select>
+    <select id="fDist"><option value="">All districts</option></select>
+    <span class="sub" id="count"></span>
+  </div>
+  <div class="panel" style="padding:0;overflow:auto">
+    <table id="tbl">
+      <thead><tr>
+        <th data-k="recipient">Recipient</th>
+        <th data-k="program">Program</th>
+        <th data-k="category">Category</th>
+        <th data-k="year">FY</th>
+        <th data-k="district">District</th>
+        <th data-k="amount" class="num">Amount</th>
+        <th data-k="source">Source</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="empty" id="noRows" style="display:none">No awards match those filters.</div>
+  </div>
+
+  <h2>Transparency gaps — programs with no published recipient list</h2>
+  <div class="panel"><div class="gap-list" id="gaps"></div></div>
+
+  <footer id="foot"></footer>
+</main>
+
+<script>
+const DATA = {"generated": "2026-12-23 14:00", "totals": {"program_dollars": 10575024.0, "award_dollars": 2625000.0, "programs": 8, "awards": 15, "gaps": 2}, "programs": [{"program": "Financial Partner Program", "category": "Nonprofits", "agency": "Strategy & Budget", "year": "2027", "amount": 891012.0, "published": "partial", "source": "https://charlottenc.legistar.com/LegislationDetail.aspx?ID=7967969&GUID=1042F5FD-E92C-49BD-AB7D-F93ACE960973&Options=&Search=", "as_of": "2026-04-06"}, {"program": "Financial Partner Program", "category": "Nonprofits", "agency": "Strategy & Budget", "year": "2026", "amount": 0.0, "published": "partial", "source": "https://charlottenc.legistar.com/View.ashx?M=F&ID=13950561&GUID=D39DA04F-2AE6-4F40-AE5E-063AA2466054&G=BE036CCA-47DC-4396-B00E-55A8D4A8D752", "as_of": "2025-03-24"}, {"program": "Creative Growth Grants", "category": "Arts & Culture", "agency": "Charlotte Is Creative", "year": "2025", "amount": 1723000.0, "published": "yes", "source": "https://www.charlottenc.gov/City-News/City-of-Charlotte-Announces-Recipients-for-2025-Creative-Growth-Grants", "as_of": "2025-11-12"}, {"program": "Small Business Readiness", "category": "Small Business", "agency": "Economic Development", "year": "2027", "amount": 2620000.0, "published": "yes", "source": "https://www.charlottenc.gov/City-News/City-of-Charlotte-Awards-2.62-million-in-Small-Business-Readiness-Grants", "as_of": "2026-12-10"}, {"program": "Financial Partner Program", "category": "Nonprofits", "agency": "Strategy & Budget", "year": "2027", "amount": 891012.0, "published": "partial", "source": "https://www.charlottenc.gov/City-Government/Departments/Strategy-Budget/Financial-Partners", "as_of": "2026-06-08"}, {"program": "Opportunity Hub Grants", "category": "Small Business", "agency": "Economic Development", "year": "2023", "amount": 4450000.0, "published": "partial", "source": "https://www.charlottenc.gov/City-News", "as_of": "2023-11-15"}, {"program": "Community Impact Grants", "category": "Neighborhoods", "agency": "Streets & Neighborhoods", "year": "n/a", "amount": 0.0, "published": "partial", "source": "https://www.charlottenc.gov/Streets-and-Neighborhoods/Get-Involved/Community-Impact-Grants", "as_of": ""}, {"program": "Placemaking Grants", "category": "Neighborhoods", "agency": "Economic Development", "year": "2024", "amount": 0.0, "published": "partial", "source": "https://www.charlottenc.gov/City-News", "as_of": "2024-05-14"}, {"program": "Business Matching Grants", "category": "Small Business", "agency": "Economic Development", "year": "n/a", "amount": 0.0, "published": "", "source": "https://www.charlottenc.gov/City-News", "as_of": "2026-11-04"}, {"program": "Housing Trust Fund", "category": "Housing", "agency": "Housing & Neighborhood Services", "year": "n/a", "amount": 0.0, "published": "", "source": "https://www.charlottenc.gov/City-Government/Departments/Strategy-Budget", "as_of": ""}], "awards": [{"id": "r0", "program": "Creative Growth Grants", "recipient": "Applesauce Group", "amount": 0.0, "year": "2025", "district": "Unassigned", "category": "Arts & Culture", "source": "https://www.charlottenc.gov/City-News/City-of-Charlotte-Announces-Recipients-for-2025-Creative-Growth-Grants", "notes": "full 106-recipient list at cltgov.me/CGGAwardees2025", "flag": ""}, {"id": "r1", "program": "Small Business Readiness", "recipient": "Carolina Small Business Development Fund", "amount": 375000.0, "year": "2027", "district": "Unassigned", "category": "Small Business", "source": "https://www.charlottenc.gov/City-News/City-of-Charlotte-Awards-2.62-million-in-Small-Business-Readiness-Grants", "notes": "up to $375k over 3 years (Skilled to Build)", "flag": ""}, {"id": "r2", "program": "Small Business Readiness", "recipient": "Central Piedmont Community College", "amount": 375000.0, "year": "2027", "district": "Unassigned", "category": "Small Business", "source": "https://www.charlottenc.gov/City-News/City-of-Charlotte-Awards-2.62-million-in-Small-Business-Readiness-Grants", "notes": "up to $375k over 3 years", "flag": ""}, {"id": "r3", "program": "Small Business Readiness", "recipient": "Freedom Business Collective", "amount": 375000.0, "year": "2027", "district": "Unassigned", "category": "Small Business", "source": "https://www.charlottenc.gov/City-News/City-of-Charlotte-Awards-2.62-million-in-Small-Business-Readiness-Grants", "notes": "up to $375k over 3 years", "flag": ""}, {"id": "r4", "program": "Small Business Readiness", "recipient": "Institute Community Development Initiative", "amount": 375000.0, "year": "2027", "district": "Unassigned", "category": "Small Business", "source": "https://www.charlottenc.gov/City-News/City-of-Charlotte-Awards-2.62-million-in-Small-Business-Readiness-Grants", "notes": "up to $375k over 3 years", "flag": ""}, {"id": "r5", "program": "Small Business Readiness", "recipient": "Prospera North Carolina", "amount": 375000.0, "year": "2027", "district": "Unassigned", "category": "Small Business", "source": "https://www.charlottenc.gov/City-News/City-of-Charlotte-Awards-2.62-million-in-Small-Business-Readiness-Grants", "notes": "up to $375k over 3 years", "flag": ""}, {"id": "r6", "program": "Small Business Readiness", "recipient": "She Built This City", "amount": 375000.0, "year": "2027", "district": "Unassigned", "category": "Small Business", "source": "https://www.charlottenc.gov/City-News/City-of-Charlotte-Awards-2.62-million-in-Small-Business-Readiness-Grants", "notes": "up to $375k over 3 years", "flag": ""}, {"id": "r7", "program": "Small Business Readiness", "recipient": "The Boost Pad", "amount": 375000.0, "year": "2027", "district": "Unassigned", "category": "Small Business", "source": "https://www.charlottenc.gov/City-News/City-of-Charlotte-Awards-2.62-million-in-Small-Business-Readiness-Grants", "notes": "up to $375k over 3 years", "flag": ""}, {"id": "r8", "program": "Financial Partner Program", "recipient": "Carolina Youth Coalition", "amount": 0.0, "year": "2027", "district": "Unassigned", "category": "Nonprofits", "source": "https://www.charlottenc.gov/City-Government/Departments/Strategy-Budget/Financial-Partners", "notes": "amounts in adopted budget book", "flag": ""}, {"id": "r9", "program": "Financial Partner Program", "recipient": "Community Culinary School", "amount": 0.0, "year": "2027", "district": "Unassigned", "category": "Nonprofits", "source": "https://www.charlottenc.gov/City-Government/Departments/Strategy-Budget/Financial-Partners", "notes": "amounts in adopted budget book", "flag": ""}, {"id": "r10", "program": "Financial Partner Program", "recipient": "Crisis Assistance Ministry", "amount": 0.0, "year": "2027", "district": "Unassigned", "category": "Nonprofits", "source": "https://www.charlottenc.gov/City-Government/Departments/Strategy-Budget/Financial-Partners", "notes": "amounts in adopted budget book", "flag": ""}, {"id": "r11", "program": "Financial Partner Program", "recipient": "Housing Collaborative", "amount": 0.0, "year": "2027", "district": "Unassigned", "category": "Nonprofits", "source": "https://www.charlottenc.gov/City-Government/Departments/Strategy-Budget/Financial-Partners", "notes": "amounts in adopted budget book", "flag": ""}, {"id": "r12", "program": "Financial Partner Program", "recipient": "ParentChild+", "amount": 0.0, "year": "2027", "district": "Unassigned", "category": "Nonprofits", "source": "https://www.charlottenc.gov/City-Government/Departments/Strategy-Budget/Financial-Partners", "notes": "amounts in adopted budget book", "flag": ""}, {"id": "r13", "program": "Financial Partner Program", "recipient": "Per Scholas Inc", "amount": 0.0, "year": "2027", "district": "Unassigned", "category": "Nonprofits", "source": "https://www.charlottenc.gov/City-Government/Departments/Strategy-Budget/Financial-Partners", "notes": "amounts in adopted budget book", "flag": ""}, {"id": "r14", "program": "Financial Partner Program", "recipient": "Roof Above", "amount": 0.0, "year": "2027", "district": "Unassigned", "category": "Nonprofits", "source": "https://www.charlottenc.gov/City-Government/Departments/Strategy-Budget/Financial-Partners", "notes": "amounts in adopted budget book", "flag": ""}], "by_category": [{"label": "Small Business", "amount": 7070000.0}, {"label": "Nonprofits", "amount": 1782024.0}, {"label": "Arts & Culture", "amount": 1723000.0}, {"label": "Neighborhoods", "amount": 0.0}, {"label": "Housing", "amount": 0.0}], "by_year": [{"label": "2023", "amount": 4450000.0}, {"label": "2024", "amount": 0.0}, {"label": "2025", "amount": 1723000.0}, {"label": "2026", "amount": 0.0}, {"label": "2027", "amount": 4402024.0}, {"label": "n/a", "amount": 0.0}], "by_program": [{"label": "Small Business Readiness", "awards": 7, "amount": 2625000.0}, {"label": "Creative Growth Grants", "awards": 1, "amount": 0.0}, {"label": "Financial Partner Program", "awards": 7, "amount": 0.0}], "gaps": [{"program": "Business Matching Grants", "category": "Small Business", "agency": "Economic Development", "amount": 0.0, "source_url": "https://www.charlottenc.gov/City-News"}, {"program": "Housing Trust Fund", "category": "Housing", "agency": "Housing & Neighborhood Services", "amount": 0.0, "source_url": "https://www.charlottenc.gov/City-Government/Departments/Strategy-Budget"}]};
+
+const money = v => "$" + Math.round(v).toLocaleString("en-US");
+const moneyShort = v => v >= 1e6 ? "$" + (v/1e6).toFixed(2) + "M"
+                    : v >= 1e3 ? "$" + (v/1e3).toFixed(0) + "K" : money(v);
+
+document.getElementById("subline").textContent =
+  "Built " + DATA.generated + " · " + DATA.totals.programs + " programs · " +
+  DATA.totals.awards + " awards · figures from City of Charlotte budget documents and news releases";
+
+const cards = [
+  ["Program dollars tracked", money(DATA.totals.program_dollars), "adopted or announced totals"],
+  ["Award dollars itemized", money(DATA.totals.award_dollars), DATA.totals.awards + " individual awards"],
+  ["Programs tracked", DATA.totals.programs, "across " + DATA.by_category.length + " categories"],
+  ["Programs with no recipient list", DATA.totals.gaps, "published data gap"]
+];
+document.getElementById("cards").innerHTML = cards.map(c =>
+  `<div class="card"><div class="k">${c[0]}</div><div class="v">${c[1]}</div><div class="n">${c[2]}</div></div>`
+).join("");
+
+function bars(el, rows, labelKey, valKey){
+  const max = Math.max(...rows.map(r => r[valKey]), 1);
+  el.innerHTML = rows.map(r => `
+    <div class="bar-row">
+      <div title="${r[labelKey]}">${r[labelKey]}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(r[valKey]/max*100).toFixed(1)}%"></div></div>
+      <div class="bar-val">${moneyShort(r[valKey])}</div>
+    </div>`).join("") || '<div class="empty">No data</div>';
+}
+bars(document.getElementById("catbars"), DATA.by_category, "label", "amount");
+bars(document.getElementById("yearbars"), DATA.by_year, "label", "amount");
+bars(document.getElementById("progbars"), DATA.by_program, "label", "amount");
+
+// filters
+const uniq = k => [...new Set(DATA.awards.map(a => a[k]))].sort();
+const fill = (id, vals) => {
+  const s = document.getElementById(id);
+  vals.forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; s.appendChild(o); });
+};
+fill("fCat", uniq("category"));
+fill("fYear", uniq("year"));
+fill("fDist", uniq("district"));
+
+let sortKey = "amount", sortDir = -1;
+const state = { q:"", cat:"", year:"", dist:"" };
+
+function render(){
+  const rows = DATA.awards.filter(a => {
+    if (state.cat && a.category !== state.cat) return false;
+    if (state.year && a.year !== state.year) return false;
+    if (state.dist && a.district !== state.dist) return false;
+    if (state.q){
+      const q = state.q.toLowerCase();
+      if (!a.recipient.toLowerCase().includes(q) && !a.program.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  }).sort((x,y) => {
+    const a = x[sortKey], b = y[sortKey];
+    if (typeof a === "number") return (a - b) * sortDir;
+    return String(a).localeCompare(String(b)) * sortDir;
+  });
+
+  document.getElementById("count").textContent =
+    rows.length + " of " + DATA.awards.length + " awards · " + money(rows.reduce((s,r)=>s+r.amount,0));
+  document.getElementById("noRows").style.display = rows.length ? "none" : "block";
+
+  document.querySelector("#tbl tbody").innerHTML = rows.map(a => `
+    <tr>
+      <td>${a.recipient}${a.notes ? ` <span class="tag" title="${a.notes}">note</span>` : ""}</td>
+      <td>${a.program}</td>
+      <td><span class="tag">${a.category}</span></td>
+      <td>${a.year}</td>
+      <td>${a.district}</td>
+      <td class="num">${a.amount ? money(a.amount) : "—"}
+        ${a.flag === "high" ? '<span class="flag-high" title="at least 2x the program median">▲</span>' : ""}
+        ${a.flag === "low" ? '<span class="flag-low" title="at most half the program median">▼</span>' : ""}</td>
+      <td>${a.source ? `<a href="${a.source}" target="_blank" rel="noopener">source</a>` : "—"}</td>
+    </tr>`).join("");
+}
+
+document.getElementById("q").addEventListener("input", e => { state.q = e.target.value; render(); });
+document.getElementById("fCat").addEventListener("change", e => { state.cat = e.target.value; render(); });
+document.getElementById("fYear").addEventListener("change", e => { state.year = e.target.value; render(); });
+document.getElementById("fDist").addEventListener("change", e => { state.dist = e.target.value; render(); });
+
+document.querySelectorAll("#tbl th").forEach(th => th.addEventListener("click", () => {
+  const k = th.dataset.k;
+  sortDir = (sortKey === k) ? -sortDir : (k === "amount" ? -1 : 1);
+  sortKey = k; render();
+}));
+
+document.getElementById("gaps").innerHTML = DATA.gaps.map(g => `
+  <div class="gap">
+    <div>
+      <div class="p">${g.program}</div>
+      <div class="m">${g.category} · ${g.agency}${g.amount ? " · " + money(g.amount) : ""}</div>
+    </div>
+    <div>${g.source_url ? `<a href="${g.source_url}" target="_blank" rel="noopener">source</a>` : ""}</div>
+  </div>`).join("") || '<div class="empty">Every tracked program has a published recipient list.</div>';
+
+document.getElementById("foot").innerHTML =
+  "Sources: City of Charlotte Adopted Budget, Strategy &amp; Budget Financial Partners page, " +
+  "Charlotte Economic Development and City News releases, Community Impact Grants page. " +
+  "Award amounts marked “up to” are multi-year ceilings. Figures are as published; verify against the linked source before citing.";
+render();
+</script>
+</body>
+</html>
