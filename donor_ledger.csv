@@ -1,0 +1,2 @@
+committee,donor,is_entity,total,gifts,first,last,city,zip,profession,employer,name_variants
+C1,JOHN SMITH,False,150,2,2026-02-17,2026-02-17,,28202,Lawyer,Acme LLC,"John Smith ; Smith, John"

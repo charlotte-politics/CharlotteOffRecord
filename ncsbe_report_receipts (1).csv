@@ -1,0 +1,6 @@
+Group ID,Date,Is Prior,Name,Street 1,Street 2,City,State,Full Zip,Country Name,Outside US Postal Code,Profession,Employers Name,Purpose,Receipt Type Desc,Account Abbr,Form Of Payment Desc,Description,Amount,Sum To Date,rid,committee,report,filed
+1,02/17/2026,False,Aggregated Individual Contribution,,,,,28202,,,Lawyer,Acme LLC,,,,,,15,,1,C1,Q1,04/01/2026
+2,02/17/2026,False,"Smith, John",,,,,28202,,,Lawyer,Acme LLC,,,,,,100,,1,C1,Q1,04/01/2026
+2,02/17/2026,False,"Smith, John",,,,,28202,,,Lawyer,Acme LLC,,,,,,100,,1,C1,Q1 amended,05/01/2026
+3,02/17/2026,False,John Smith,,,,,28202,,,Lawyer,Acme LLC,,,,,,50,,1,C1,Q2,07/01/2026
+2,02/17/2026,True,"Smith, John",,,,,28202,,,Lawyer,Acme LLC,,,,,,100,,1,C1,Q2,07/01/2026
