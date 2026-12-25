@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMS Pay by Location</title>
+<style>
+:root{--bg:#0f1216;--panel:#171c22;--line:#262d36;--txt:#e6edf3;--dim:#93a1b0;--acc:#4da3ff;--good:#3fb950;--bad:#f85149;--warn:#d29922}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{padding:22px 26px 14px;border-bottom:1px solid var(--line)}
+h1{margin:0 0 4px;font-size:21px;letter-spacing:-.2px}
+.sub{color:var(--dim);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:16px 26px;border-bottom:1px solid var(--line)}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px 13px}
+.kpi .v{font-size:19px;font-weight:600;letter-spacing:-.3px}
+.kpi .l{color:var(--dim);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+.tabs{display:flex;gap:2px;padding:0 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tab{padding:11px 15px;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;font-size:13.5px}
+.tab.on{color:var(--txt);border-bottom-color:var(--acc)}
+main{padding:20px 26px 60px}
+section{display:none}section.on{display:block}
+.note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:7px;padding:12px 15px;margin-bottom:16px;font-size:13.5px;color:#c9d4de}
+.note b{color:var(--txt)}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+input,select{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:8px 11px;font-size:13.5px}
+input{min-width:230px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;color:var(--dim);font-weight:500;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap}
+th:hover{color:var(--txt)}
+td{padding:8px 10px;border-bottom:1px solid #1d242c}
+tr:hover td{background:#1a2129}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:1px 7px;border-radius:20px;font-size:11px;font-weight:600}
+.p-hi{background:#1f3a24;color:#7ee787}.p-lo{background:#3a1f1f;color:#ff9b95}
+.p-mid{background:#242c36;color:#93a1b0}
+.bar{height:6px;background:#242c36;border-radius:3px;overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.bar.lo i{background:var(--bad)}
+.hint{color:var(--dim);font-size:12.5px;margin:6px 0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:14px 16px}
+.card h3{margin:0 0 10px;font-size:13.5px;font-weight:600}
+.drill{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-top:14px}
+.drill h3{margin:0 0 8px;font-size:14px}
+.small{font-size:12.5px;color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+<h1>Charlotte-Mecklenburg Schools — pay by location</h1>
+<div class="sub" id="sub"></div>
+</header>
+<div class="kpis" id="kpis"></div>
+<div class="tabs" id="tabs"></div>
+<main>
+<section id="s-schools" class="on"></section>
+<section id="s-sal"></section>
+<section id="s-hou"></section>
+<section id="s-flags"></section>
+<section id="s-roster"></section>
+</main>
+<script>
+/*__PAYLOAD__*/
+const $=s=>document.querySelector(s);
+const money=n=>'$'+Math.round(n).toLocaleString();
+const money2=n=>'$'+n.toFixed(2);
+const S=D.summary;
+
+$('#sub').textContent=`${S.rows.toLocaleString()} employees · ${S.salaried.toLocaleString()} salaried · ${S.hourly.toLocaleString()} hourly · ${S.locations} locations · ${S.titles} job titles`;
+
+const kpis=[
+ ['Total salaried payroll',money(S.total_payroll)],
+ ['Median salary',money(S.med_salary)],
+ ['Mean salary',money(S.mean_salary)],
+ ['Teacher mean',money(S.teacher_mean)],
+ ['Teacher median',money(S.teacher_median)],
+ ['Median hourly',money2(S.med_hourly)],
+ ['Above $150k',S.over150k],
+ ['Above $200k',S.over200k],
+ ['Schools (20+ teachers)',S.n_schools],
+ ['School mean spread',money(S.spread)],
+];
+$('#kpis').innerHTML=kpis.map(([l,v])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+
+const TABS=[['s-schools','By school'],['s-sal','Salaried by location'],['s-hou','Hourly by location'],['s-flags','Off-step flags'],['s-roster','Roster']];
+$('#tabs').innerHTML=TABS.map(([id,l],i)=>`<div class="tab${i===0?' on':''}" data-t="${id}">${l}</div>`).join('');
+$('#tabs').onclick=e=>{const t=e.target.closest('.tab');if(!t)return;
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+ document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id===t.dataset.t));};
+
+/* ---------- by school ---------- */
+function renderSchools(){
+ const rows=D.schools;
+ let sortKey='mean', sortDir=-1;
+ const q=$('#sch-q'), lv=$('#sch-lv');
+ function draw(){
+  const term=(q.value||'').toLowerCase(), L=lv.value;
+  let r=rows.filter(x=>(!term||x.School.toLowerCase().includes(term))&&(L==='All'||x.lvl===L));
+  r=r.slice().sort((a,b)=>{const A=a[sortKey],B=b[sortKey];return (A<B?-1:A>B?1:0)*sortDir});
+  $('#sch-body').innerHTML=r.map(x=>{
+   const cls=x.resid>500?'p-hi':x.resid<-500?'p-lo':'p-mid';
+   const sign=x.resid>0?'+':'';
+   return `<tr data-s="${x.School.replace(/"/g,'&quot;')}">
+    <td>${x.School}</td><td>${x.lvl}</td><td class="num">${x.n}</td>
+    <td class="num">${money(x.mean)}</td><td class="num">${money(x.med)}</td>
+    <td class="num">${x.lo}%</td><td class="num">${x.hi}%</td>
+    <td class="num"><span class="pill ${cls}">${sign}${money(x.resid)}</span></td>
+    <td class="num">${x.z>0?'+':''}${x.z}</td></tr>`}).join('');
+  $('#sch-count').textContent=`${r.length} of ${rows.length} schools`;
+  document.querySelectorAll('#sch-body tr').forEach(tr=>tr.onclick=()=>showDrill(tr.dataset.s));
+ }
+ document.querySelectorAll('#sch th').forEach(th=>th.onclick=()=>{
+  const k=th.dataset.k; if(sortKey===k)sortDir*=-1; else {sortKey=k;sortDir=-1;} draw();});
+ q.oninput=draw; lv.onchange=draw; draw();
+}
+function showDrill(name){
+ const d=D.drill[name]; if(!d)return;
+ $('#drill').innerHTML=`<h3>${name}</h3><table><thead><tr><th>Title</th><th class="num">n</th><th class="num">mean</th><th class="num">median</th></tr></thead><tbody>`+
+  d.map(x=>`<tr><td>${x.Position}</td><td class="num">${x.n}</td><td class="num">${money(x.mean)}</td><td class="num">${money(x.med)}</td></tr>`).join('')+`</tbody></table>`;
+}
+
+/* ---------- salaried by location ---------- */
+function renderSal(){
+ const q=$('#sal-q');
+ function draw(){
+  const term=(q.value||'').toLowerCase();
+  const r=D.sal_locs.filter(x=>!term||x.School.toLowerCase().includes(term));
+  $('#sal-body').innerHTML=r.map(x=>`<tr><td>${x.School}</td><td>${x.lvl}</td><td class="num">${x.n}</td><td class="num">${money(x.mean)}</td><td class="num">${money(x.med)}</td><td class="num">${money(x.tot)}</td></tr>`).join('');
+ }
+ q.oninput=draw; draw();
+}
+
+/* ---------- hourly by location ---------- */
+function renderHou(){
+ const q=$('#hou-q');
+ function draw(){
+  const term=(q.value||'').toLowerCase();
+  const r=D.hou_locs.filter(x=>!term||x.School.toLowerCase().includes(term));
+  $('#hou-body').innerHTML=r.map(x=>`<tr><td>${x.School}</td><td>${x.lvl}</td><td class="num">${x.n}</td><td class="num">${money2(x.mean)}</td><td class="num">${money2(x.med)}</td></tr>`).join('');
+ }
+ q.oninput=draw; draw();
+}
+
+/* ---------- off-step flags ---------- */
+function renderFlags(){
+ $('#flag-body').innerHTML=D.step_flags.map(x=>`<tr><td>${x.Name}</td><td>${x.School}</td><td>${x.Position}</td><td class="num">${money(x.pay)}</td><td class="num">${money(x.median)}</td><td class="num"><span class="pill ${x.dev>0?'p-hi':'p-lo'}">${x.dev>0?'+':''}${x.dev}%</span></td><td class="num">${x.n}</td></tr>`).join('');
+}
+
+/* ---------- roster ---------- */
+function renderRoster(){
+ const q=$('#ros-q'), ty=$('#ros-t');
+ function draw(){
+  const term=(q.value||'').toLowerCase(), T=ty.value;
+  let r=D.people.filter(x=>(!term||x.Name.toLowerCase().includes(term)||x.School.toLowerCase().includes(term)||x.Position.toLowerCase().includes(term))&&(T==='All'||x.pay_type===T));
+  r=r.slice().sort((a,b)=>b.pay-a.pay).slice(0,600);
+  $('#ros-body').innerHTML=r.map(x=>`<tr><td>${x.Name}</td><td>${x.School}</td><td>${x.Position}</td><td>${x.pay_type}</td><td class="num">${x.pay_type==='hourly'?money2(x.pay):money(x.pay)}</td></tr>`).join('');
+  $('#ros-count').textContent=`showing ${r.length} (narrow the search)`;
+ }
+ q.oninput=draw; ty.onchange=draw; draw();
+}
+
+$('#s-schools').innerHTML=`
+<div class="note"><b>Read this first.</b> Across ${S.n_schools} schools with 20+ teachers, average teacher pay runs ${money(D.schools[D.schools.length-1].mean)}–${money(D.schools[0].mean)} (a ${money(S.spread)} spread). <b>${Math.round(S.r2*100)}% of that spread is explained by one thing: the share of teachers at the bottom step (≤$55k).</b> Schools that look "low-paying" mostly just have more early-career teachers. The <b>residual</b> column is the part tenure mix does <i>not</i> explain — that's the number to argue about.</div>
+<div class="controls">
+ <input id="sch-q" placeholder="Search school…">
+ <select id="sch-lv"><option>All</option><option>Elementary</option><option>Middle</option><option>High</option><option>Other school</option></select>
+ <span class="hint" id="sch-count" style="align-self:center"></span>
+</div>
+<table><thead><tr>
+ <th data-k="School">School</th><th data-k="lvl">Level</th><th data-k="n" class="num">Teachers</th>
+ <th data-k="mean" class="num">Mean</th><th data-k="med" class="num">Median</th>
+ <th data-k="lo" class="num">≤$55k</th><th data-k="hi" class="num">≥$80k</th>
+ <th data-k="resid" class="num">Residual</th><th data-k="z" class="num">z (level)</th>
+</tr></thead><tbody id="sch-body"></tbody></table>
+<div class="drill" id="drill"><div class="small">Click a school to see its top job titles.</div></div>`;
+$('#s-sal').innerHTML=`
+<div class="note">All salaried staff, locations with 20+ people. Departments (Finance, Technology, General Counsel) sit at the top; schools cluster tightly in the $57k–$70k band.</div>
+<div class="controls"><input id="sal-q" placeholder="Search location…"></div>
+<table><thead><tr><th>Location</th><th>Level</th><th class="num">n</th><th class="num">Mean</th><th class="num">Median</th><th class="num">Payroll</th></tr></thead><tbody id="sal-body"></tbody></table>`;
+$('#s-hou').innerHTML=`
+<div class="note">Hourly staff, locations with 15+ people. <b>Departments pay $22–$33/hr; school-based hourly staff sit at $17.88–$18.28.</b> That gap is structural, not tenure — the same "Assistant, Exceptional Children" title is $19.45 median district-wide.</div>
+<div class="controls"><input id="hou-q" placeholder="Search location…"></div>
+<table><thead><tr><th>Location</th><th>Level</th><th class="num">n</th><th class="num">Mean</th><th class="num">Median</th></tr></thead><tbody id="hou-body"></tbody></table>`;
+$('#s-flags').innerHTML=`
+<div class="note"><b>These are the real outliers.</b> Salaried staff whose pay is a value held by fewer than 5 peers with the identical title, and who sit 20%+ from that title's median. Step-based pay means most "z-score flags" are just tenure — this list removes that noise.</div>
+<table><thead><tr><th>Name</th><th>School</th><th>Title</th><th class="num">Pay</th><th class="num">Title median</th><th class="num">Dev</th><th class="num">n</th></tr></thead><tbody id="flag-body"></tbody></table>`;
+$('#s-roster').innerHTML=`
+<div class="controls"><input id="ros-q" placeholder="Search name, school, title…"><select id="ros-t"><option value="All">All</option><option value="salaried">Salaried</option><option value="hourly">Hourly</option></select></div>
+<div class="hint" id="ros-count"></div>
+<table><thead><tr><th>Name</th><th>School</th><th>Title</th><th>Type</th><th class="num">Pay</th></tr></thead><tbody id="ros-body"></tbody></table>`;
+
+renderSchools(); renderSal(); renderHou(); renderFlags(); renderRoster();
+</script>
+</body>
+</html>
